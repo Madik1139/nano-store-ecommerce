@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { ValidationError } from "@/lib/errors";
 import { okJson, toHttpErrorResponse } from "@/lib/http";
@@ -33,6 +34,12 @@ export async function POST(request: Request) {
         : null;
 
     const result = await getCheckoutService().createOrder(parsed.data, actor);
+
+    revalidatePath("/katalog");
+    revalidatePath("/akun");
+    revalidatePath("/admin");
+    revalidatePath("/admin/pesanan");
+
     return okJson(result, 201);
   } catch (error) {
     return toHttpErrorResponse(error);

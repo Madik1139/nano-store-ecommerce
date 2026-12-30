@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { getSiteUrl } from "@/lib/seo";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -16,7 +17,10 @@ const inter = Inter({
   display: "swap",
 });
 
+const siteUrl = getSiteUrl();
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "NANO STORE — Butik Pakaian Anak Perempuan 5–12 Tahun",
     template: "%s | NANO STORE",
@@ -25,6 +29,23 @@ export const metadata: Metadata = {
     "Koleksi pakaian anak perempuan usia 5–12 tahun yang adem, rapi, dan nyaman dipakai harian maupun acara spesial. Pengiriman dari Bekasi ke seluruh Indonesia.",
   icons: {
     icon: "/logo.png",
+  },
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: "NANO STORE",
+    title: "NANO STORE — Butik Pakaian Anak Perempuan 5–12 Tahun",
+    description:
+      "Koleksi pakaian anak perempuan usia 5–12 tahun yang adem, rapi, dan nyaman dipakai harian maupun acara spesial.",
+    url: siteUrl,
+    images: [{ url: "/images/hero-banner.jpg", alt: "Koleksi Pakaian Anak NANO STORE" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "NANO STORE — Butik Pakaian Anak Perempuan 5–12 Tahun",
+    description:
+      "Koleksi pakaian anak perempuan usia 5–12 tahun yang adem, rapi, dan nyaman dipakai harian maupun acara spesial.",
+    images: ["/images/hero-banner.jpg"],
   },
 };
 

@@ -86,6 +86,7 @@ export const PRICE_RANGE_PRESETS = [
 
 export const STORE_DEFAULTS = {
   STORE_NAME: "NANO STORE",
+  DEFAULT_WHATSAPP_NUMBER: "6285232005698",
   DEFAULT_WEIGHT_GRAM: 250,
   MIN_SHIPPING_WEIGHT_GRAM: 100,
   LOW_STOCK_THRESHOLD: 3,
@@ -97,6 +98,16 @@ export const STORE_DEFAULTS = {
   RECENT_ORDERS_STORAGE_KEY: "nano-store-recent-orders-v1",
   MAX_RECENT_ORDERS: 5,
 } as const;
+
+export const AVAILABLE_COURIER_OPTIONS = [
+  { code: "jne", label: "JNE" },
+  { code: "jnt", label: "J&T Express" },
+  { code: "sicepat", label: "SiCepat" },
+  { code: "pos", label: "POS Indonesia" },
+  { code: "tiki", label: "TIKI" },
+  { code: "anteraja", label: "AnterAja" },
+  { code: "ninja", label: "Ninja Xpress" },
+] as const;
 
 export const UPLOAD_LIMITS = {
   MAX_FILE_SIZE_BYTES: 5 * 1024 * 1024,

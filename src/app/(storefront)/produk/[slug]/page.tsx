@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { buildProductMetadata } from "@/lib/seo";
 import { productService } from "@/lib/services/product-service";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { ProductDetailClient } from "@/components/storefront/ProductDetailClient";
@@ -22,10 +23,7 @@ export async function generateMetadata({
     };
   }
 
-  return {
-    title: data.product.name,
-    description: data.product.description,
-  };
+  return buildProductMetadata(data.product);
 }
 
 export default async function ProductDetailPage({

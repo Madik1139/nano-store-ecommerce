@@ -18,7 +18,7 @@ import {
 const DEFAULT_FALLBACK_CONFIG: StoreConfigDTO = {
   storeName: STORE_DEFAULTS.STORE_NAME,
   announcementText: POLICY_TEXT.NO_CANCEL_REMINDER,
-  whatsappNumber: "",
+  whatsappNumber: STORE_DEFAULTS.DEFAULT_WHATSAPP_NUMBER,
   shopeeUrl: "https://shopee.co.id/storenano",
   tiktokUrl: "https://www.tiktok.com/@nanostore.official",
   originLabel: "Bekasi",

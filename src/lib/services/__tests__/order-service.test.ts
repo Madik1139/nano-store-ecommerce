@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ParsedPaymentWebhookEvent } from "@/lib/adapters/payment/types";
-import { NotFoundError, OrderExpiredError } from "@/lib/errors";
+import { NotFoundError, OrderExpiredError, ValidationError } from "@/lib/errors";
 import type {
   OrderDetailRecord,
   OrderRepository,
@@ -129,6 +129,7 @@ function makeDeps(order: OrderDetailRecord | null = makeOrder()) {
       ),
     },
     notifyAdmin: vi.fn(async () => ({ emailSent: false, telegramSent: false })),
+    trustedStorageConfig: { cloudinaryCloudName: "demo" },
   };
 }
 
@@ -143,6 +144,10 @@ describe("orderService", () => {
     });
     expect(detail?.orderNumber).toBe("NS-20261230-001");
     expect(detail?.whatsappConfirmUrl).toContain("https://wa.me/6281299998888");
+    // Public order view masks sensitive customer PII
+    expect(detail?.customerPhone).toBe("6281******890");
+    expect(detail?.customerEmail).toBeNull();
+    expect(detail?.shippingAddress).toContain("***");
   });
 
   it("prevents order enumeration on /lacak with identical error message on missing order or mismatched phone", async () => {
@@ -194,8 +199,36 @@ describe("orderService", () => {
 
     expect(updated.status).toBe("WAITING_VERIFICATION");
     expect(activeDeps.notifyAdmin).toHaveBeenCalledWith(
-      expect.objectContaining({ event: "PAYMENT_PROOF_UPLOADED" })
+      expect.objectContaining({
+        event: "PAYMENT_PROOF_UPLOADED",
+        customerPhone: "6281234567890",
+      })
     );
+    expect(updated.customerPhone).toBe("6281******890");
+
+    // Reject untrusted external proof image URLs (HIGH-02)
+    await expect(
+      activeService.submitPaymentProof({
+        orderNumber: "NS-20261230-001",
+        proofImageUrl: "https://evil.example.com/tracker.png",
+      })
+    ).rejects.toThrow(ValidationError);
+  });
+
+  it("rejects Midtrans MARK_PAID webhook when gross_amount does not match order.totalAmount", async () => {
+    const deps = makeDeps();
+    deps.midtransProvider.parseAndVerifyWebhook.mockResolvedValueOnce({
+      orderNumber: "NS-20261230-001",
+      transactionStatus: "settlement",
+      grossAmount: "1000.00",
+      action: "MARK_PAID",
+      rawPayload: { order_id: "NS-20261230-001", gross_amount: "1000.00" },
+    });
+
+    const service = createOrderService(deps);
+    await expect(service.handleMidtransWebhook("{}")).rejects.toThrow(ValidationError);
+    expect(deps.orderRepo.saveRawWebhookPayload).toHaveBeenCalledTimes(1);
+    expect(deps.orderRepo.markMidtransPaidIdempotent).not.toHaveBeenCalled();
   });
 
   it("handles Midtrans settlement & expire webhooks idempotently", async () => {

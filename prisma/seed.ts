@@ -11,6 +11,7 @@ import {
   MOCK_STORE_CONFIG,
 } from "../src/lib/repositories/mock-data";
 import { hashPassword } from "../src/lib/security/password";
+import { normalizeIndonesianPhone } from "../src/lib/domain/phone";
 
 function loadEnvFiles() {
   const initialKeys = new Set(Object.keys(process.env));
@@ -79,12 +80,15 @@ async function seedAdminUser() {
 }
 
 async function seedStoreSettings() {
+  const defaultWhatsappNumber = normalizeIndonesianPhone(
+    MOCK_STORE_CONFIG.whatsappNumber
+  );
   await prisma.storeSetting.upsert({
     where: { id: "default" },
     update: {
       storeName: MOCK_STORE_CONFIG.storeName,
       announcementText: MOCK_STORE_CONFIG.announcementText,
-      whatsappNumber: MOCK_STORE_CONFIG.whatsappNumber,
+      whatsappNumber: defaultWhatsappNumber,
       shopeeUrl: MOCK_STORE_CONFIG.shopeeUrl,
       tiktokUrl: MOCK_STORE_CONFIG.tiktokUrl,
       originSubdistrictId: process.env.SHIPPING_ORIGIN_SUBDISTRICT_ID ?? "bekasi-tambun",
@@ -103,7 +107,7 @@ async function seedStoreSettings() {
       id: "default",
       storeName: MOCK_STORE_CONFIG.storeName,
       announcementText: MOCK_STORE_CONFIG.announcementText,
-      whatsappNumber: MOCK_STORE_CONFIG.whatsappNumber,
+      whatsappNumber: defaultWhatsappNumber,
       shopeeUrl: MOCK_STORE_CONFIG.shopeeUrl,
       tiktokUrl: MOCK_STORE_CONFIG.tiktokUrl,
       originSubdistrictId: process.env.SHIPPING_ORIGIN_SUBDISTRICT_ID ?? "bekasi-tambun",

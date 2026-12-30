@@ -47,7 +47,7 @@ export const MOCK_STORE_CONFIG: StoreConfigDTO = {
   storeName: "NANO STORE",
   announcementText:
     "Pengiriman setiap hari dari Bekasi · Harap cek kembali ukuran & warna sebelum Order (tidak bisa CANCEL setelah Order)",
-  whatsappNumber: "6281290001234",
+  whatsappNumber: "6285232005698",
   shopeeUrl: "https://shopee.co.id/storenano",
   tiktokUrl: "https://www.tiktok.com/@nanostore.official",
   originLabel: "Tambun Selatan, Kab. Bekasi",

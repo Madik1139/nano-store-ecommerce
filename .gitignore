@@ -24,13 +24,12 @@ yarn-debug.log*
 pnpm-debug.log*
 .vercel
 
-# Graphify internal cache & local interpreter paths
-graphify-out/cache/
-graphify-out/.graphify_python
-graphify-out/.graphify_root
-graphify-out/.graphify_*
+# Graphify generated knowledge graph & local audit reports
+graphify-out/
+AUDIT_REPORT.md
 
 # OS & Editor
 .DS_Store
 Thumbs.db
 *.pem
+.neon

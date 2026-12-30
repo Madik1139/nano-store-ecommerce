@@ -3,6 +3,7 @@ import { UPLOAD_LIMITS } from "@/lib/constants";
 import {
   buildStorageObjectKey,
   detectImageMimeFromBytes,
+  isTrustedStorageImageUrl,
   requiresAdminForUploadFolder,
   validateImageUpload,
 } from "@/lib/domain/upload-validation";
@@ -83,5 +84,36 @@ describe("upload-validation domain", () => {
     expect(buildStorageObjectKey("products", "ABC-123/../x", "PNG")).toBe(
       "nano-store/products/abc-123x.png"
     );
+  });
+
+  it("validates proof image URLs against configured Cloudinary/R2 origins", () => {
+    expect(
+      isTrustedStorageImageUrl(
+        "https://res.cloudinary.com/nanostore/image/upload/v1/proof.jpg",
+        { cloudinaryCloudName: "nanostore" }
+      )
+    ).toBe(true);
+    expect(
+      isTrustedStorageImageUrl(
+        "https://res.cloudinary.com/othercloud/image/upload/v1/proof.jpg",
+        { cloudinaryCloudName: "nanostore" }
+      )
+    ).toBe(false);
+    expect(
+      isTrustedStorageImageUrl(
+        "https://media.nanostore.id/nano-store/payment-proofs/abc.webp",
+        { r2PublicUrl: "https://media.nanostore.id" }
+      )
+    ).toBe(true);
+    expect(
+      isTrustedStorageImageUrl("https://evil.example.com/pixel.png", {
+        cloudinaryCloudName: "nanostore",
+      })
+    ).toBe(false);
+    expect(
+      isTrustedStorageImageUrl("http://res.cloudinary.com/nanostore/proof.jpg", {
+        cloudinaryCloudName: "nanostore",
+      })
+    ).toBe(false);
   });
 });

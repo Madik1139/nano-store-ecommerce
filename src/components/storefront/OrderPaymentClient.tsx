@@ -197,7 +197,7 @@ export function OrderPaymentClient({ initialOrder }: OrderPaymentClientProps) {
                 type="button"
                 onClick={() => copyToClipboard("orderNumber", order.orderNumber)}
                 aria-label="Salin nomor pesanan"
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 text-xs font-medium text-[#0F172A] transition-colors hover:border-[#0284C7] hover:text-[#0284C7] cursor-pointer"
+                className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 text-xs font-medium text-[#0F172A] transition-colors hover:border-[#0284C7] hover:text-[#0284C7] cursor-pointer"
               >
                 {copiedKey === "orderNumber" ? (
                   <>
@@ -310,7 +310,7 @@ export function OrderPaymentClient({ initialOrder }: OrderPaymentClientProps) {
                     onClick={() =>
                       copyToClipboard("tracking", order.trackingNumber ?? "")
                     }
-                    className="ml-auto inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 text-xs font-medium text-[#0284C7] hover:bg-[#E0F2FE]/60 cursor-pointer"
+                    className="ml-auto inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 text-xs font-medium text-[#0284C7] hover:bg-[#E0F2FE]/60 cursor-pointer"
                   >
                     {copiedKey === "tracking" ? "Tersalin" : "Salin Resi"}
                   </button>

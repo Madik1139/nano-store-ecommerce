@@ -137,3 +137,69 @@ export function buildStorageObjectKey(
   const safeExt = extension.toLowerCase().replace(/[^a-z0-9]/g, "");
   return `nano-store/${folder}/${safeId || "image"}.${safeExt || "jpg"}`;
 }
+
+export interface TrustedStorageConfig {
+  cloudinaryCloudName?: string;
+  r2PublicUrl?: string;
+}
+
+export function isTrustedStorageImageUrl(
+  rawUrl: string,
+  config: TrustedStorageConfig = {}
+): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    return false;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return false;
+  }
+
+  const cloudName = config.cloudinaryCloudName?.trim();
+  const r2PublicUrl = config.r2PublicUrl?.trim().replace(/\/+$/, "");
+
+  if (cloudName) {
+    if (
+      parsed.protocol === "https:" &&
+      parsed.hostname.toLowerCase() === "res.cloudinary.com" &&
+      parsed.pathname.startsWith(`/${cloudName}/`)
+    ) {
+      return true;
+    }
+  }
+
+  if (r2PublicUrl) {
+    try {
+      const r2Base = new URL(r2PublicUrl);
+      const r2Prefix = r2Base.pathname.replace(/\/+$/, "");
+      if (
+        parsed.origin === r2Base.origin &&
+        parsed.pathname.startsWith(`${r2Prefix}/`)
+      ) {
+        return true;
+      }
+    } catch {
+      // Ignore malformed env URL
+    }
+  }
+
+  if (cloudName || r2PublicUrl) {
+    return false;
+  }
+
+  // Fallback when neither storage env is explicitly set: allow standard Cloudinary / R2 hosts over HTTPS
+  if (parsed.protocol !== "https:") {
+    return false;
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  return (
+    host === "res.cloudinary.com" ||
+    host.endsWith(".r2.dev") ||
+    host.endsWith(".r2.cloudflarestorage.com")
+  );
+}

@@ -75,3 +75,23 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+@media print {
+  @page {
+    size: 105mm 148mm;
+    margin: 3mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  .print-label-a6 {
+    width: 99mm !important;
+    min-height: 140mm !important;
+    margin: 0 auto !important;
+    padding: 3mm !important;
+    box-shadow: none !important;
+  }
+}

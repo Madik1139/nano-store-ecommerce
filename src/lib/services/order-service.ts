@@ -2,11 +2,20 @@ import { buildPaymentConfirmWhatsAppUrl } from "@/lib/adapters/payment/manual";
 import { MidtransAdapter } from "@/lib/adapters/payment/midtrans";
 import type { BankAccountSnapshot, PaymentProvider } from "@/lib/adapters/payment/types";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/constants";
-import { normalizeIndonesianPhone } from "@/lib/domain/phone";
+import {
+  maskIndonesianPhone,
+  maskShippingAddress,
+  normalizeIndonesianPhone,
+} from "@/lib/domain/phone";
+import {
+  isTrustedStorageImageUrl,
+  type TrustedStorageConfig,
+} from "@/lib/domain/upload-validation";
 import {
   InvalidOrderTransitionError,
   NotFoundError,
   OrderExpiredError,
+  ValidationError,
 } from "@/lib/errors";
 import { notifyAdmin } from "@/lib/notifications";
 import type { AdminNotificationPayload } from "@/lib/notifications/types";
@@ -77,7 +86,27 @@ export interface OrderServiceDeps {
   ) => Promise<boolean>;
   midtransProvider: Pick<PaymentProvider, "parseAndVerifyWebhook">;
   notifyAdmin: (payload: AdminNotificationPayload) => Promise<unknown>;
+  trustedStorageConfig?: TrustedStorageConfig;
   now?: () => Date;
+}
+
+function toPublicOrderPaymentDTO(
+  order: OrderDetailRecord,
+  extras: {
+    storeName: string;
+    whatsappNumber: string;
+    whatsappConfirmUrl: string;
+    returnPolicyText: string;
+    bankAccounts: BankAccountSnapshot[];
+  }
+): OrderPaymentPageDTO {
+  return {
+    ...order,
+    customerPhone: maskIndonesianPhone(order.customerPhone),
+    customerEmail: null,
+    shippingAddress: maskShippingAddress(order.shippingAddress),
+    ...extras,
+  };
 }
 
 export function createOrderService(deps: OrderServiceDeps) {
@@ -119,14 +148,13 @@ export function createOrderService(deps: OrderServiceDeps) {
           })
         : "";
 
-      return {
-        ...order,
+      return toPublicOrderPaymentDTO(order, {
         storeName: settings.storeName,
         whatsappNumber: settings.whatsappNumber,
         whatsappConfirmUrl,
         returnPolicyText: settings.returnPolicyText,
         bankAccounts,
-      };
+      });
     },
 
     async submitPaymentProof(input: {
@@ -134,6 +162,17 @@ export function createOrderService(deps: OrderServiceDeps) {
       proofImageUrl: string;
     }): Promise<OrderPaymentPageDTO> {
       const normalizedCode = input.orderNumber.trim().toUpperCase();
+      const proofUrl = input.proofImageUrl.trim();
+      const storageConfig = deps.trustedStorageConfig ?? {
+        cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME,
+        r2PublicUrl: process.env.R2_PUBLIC_URL,
+      };
+
+      if (!isTrustedStorageImageUrl(proofUrl, storageConfig)) {
+        throw new ValidationError(
+          "URL bukti transfer harus berasal dari penyimpanan resmi toko."
+        );
+      }
 
       // Run lazy expiry check so expired orders cannot accept late proof uploads
       await deps.expireStaleOrders({ orderNumber: normalizedCode });
@@ -162,7 +201,7 @@ export function createOrderService(deps: OrderServiceDeps) {
 
       const updated = await deps.orderRepo.submitPaymentProof(
         existing.id,
-        input.proofImageUrl.trim()
+        proofUrl
       );
       const settings = await deps.storeSettingsRepo.getSettings();
 
@@ -174,7 +213,7 @@ export function createOrderService(deps: OrderServiceDeps) {
           customerName: updated.customerName,
           customerPhone: updated.customerPhone,
           totalAmount: updated.totalAmount,
-          proofImageUrl: input.proofImageUrl.trim(),
+          proofImageUrl: proofUrl,
           notificationEmail: settings.notificationEmail,
           telegramChatId: settings.telegramChatId,
         });
@@ -197,14 +236,13 @@ export function createOrderService(deps: OrderServiceDeps) {
           })
         : "";
 
-      return {
-        ...updated,
+      return toPublicOrderPaymentDTO(updated, {
         storeName: settings.storeName,
         whatsappNumber: settings.whatsappNumber,
         whatsappConfirmUrl,
         returnPolicyText: settings.returnPolicyText,
         bankAccounts,
-      };
+      });
     },
 
     async trackOrder(input: {
@@ -273,6 +311,18 @@ export function createOrderService(deps: OrderServiceDeps) {
       }
 
       if (event.action === "MARK_PAID") {
+        const paidGrossAmount = Number(event.grossAmount);
+        if (
+          !Number.isFinite(paidGrossAmount) ||
+          Math.round(paidGrossAmount) !== order.totalAmount
+        ) {
+          await deps.orderRepo.saveRawWebhookPayload(order.id, event.rawPayload);
+          throw new ValidationError(
+            "Nominal pembayaran Midtrans tidak sesuai dengan total pesanan.",
+            `Midtrans gross_amount mismatch for ${order.orderNumber}: got ${event.grossAmount}, expected ${order.totalAmount}`
+          );
+        }
+
         const result = await deps.orderRepo.markMidtransPaidIdempotent({
           orderId: order.id,
           channel: event.paymentType,

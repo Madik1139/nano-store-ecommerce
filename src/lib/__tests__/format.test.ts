@@ -25,10 +25,11 @@ describe("format helpers", () => {
     expect(formatWeight(-50)).toBe("0 gr");
   });
 
-  it("formats order numbers with padded date and sequence", () => {
+  it("formats order numbers with padded date, sequence, and optional random suffix", () => {
     const date = new Date(2026, 11, 30);
     expect(formatOrderNumber(date, 1)).toBe("NS-20261230-001");
     expect(formatOrderNumber(date, 42)).toBe("NS-20261230-042");
+    expect(formatOrderNumber(date, 1, "k7m4")).toBe("NS-20261230-001-K7M4");
   });
 
   it("formats ISO timestamps in id-ID and returns empty string for invalid dates", () => {

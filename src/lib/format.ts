@@ -16,12 +16,22 @@ export function formatWeight(grams: number): string {
   return `${safeGrams} gr`;
 }
 
-export function formatOrderNumber(date: Date, sequence: number): string {
+export function formatOrderNumber(
+  date: Date,
+  sequence: number,
+  randomSuffix?: string
+): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   const seq = String(Math.max(1, Math.floor(sequence))).padStart(3, "0");
-  return `NS-${year}${month}${day}-${seq}`;
+  const cleanSuffix = randomSuffix
+    ?.trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+  return cleanSuffix
+    ? `NS-${year}${month}${day}-${seq}-${cleanSuffix}`
+    : `NS-${year}${month}${day}-${seq}`;
 }
 
 const shortDateTimeFormatter = new Intl.DateTimeFormat("id-ID", {

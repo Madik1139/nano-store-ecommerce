@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import type { Prisma } from "@prisma/client";
 import type { BankAccountSnapshot } from "@/lib/adapters/payment/types";
 import {
@@ -236,6 +237,17 @@ function mapOrderToDetail(order: PrismaOrderWithDetail): OrderDetailRecord {
   };
 }
 
+const ORDER_SUFFIX_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function generateOrderRandomSuffix(length = 4): string {
+  const bytes = randomBytes(length);
+  let out = "";
+  for (let i = 0; i < length; i += 1) {
+    out += ORDER_SUFFIX_ALPHABET[bytes[i]! % ORDER_SUFFIX_ALPHABET.length];
+  }
+  return out;
+}
+
 function isUniqueConstraintError(error: unknown): boolean {
   return (
     typeof error === "object" &&
@@ -342,10 +354,15 @@ export class PrismaOrderRepository implements OrderRepository {
             select: { orderNumber: true },
           });
 
-          const lastSeq = latestToday
-            ? Number.parseInt(latestToday.orderNumber.slice(datePrefix.length), 10) || 0
-            : 0;
-          const orderNumber = formatOrderNumber(now, lastSeq + 1 + attempt);
+          const lastSeqPart = latestToday
+            ? latestToday.orderNumber.slice(datePrefix.length).split("-")[0] ?? ""
+            : "";
+          const lastSeq = Number.parseInt(lastSeqPart, 10) || 0;
+          const orderNumber = formatOrderNumber(
+            now,
+            lastSeq + 1 + attempt,
+            generateOrderRandomSuffix(4)
+          );
 
           // 3. Create Order + OrderItem snapshots + initial Payment record
           const order = await tx.order.create({

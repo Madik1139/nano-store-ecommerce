@@ -61,6 +61,8 @@ describe("accountService & adminOrderService", () => {
 
     const adminOrderService = createAdminOrderService({
       orderRepo,
+      adminOrderRepo: {} as never,
+      storeSettingsRepo: {} as never,
       expireStaleOrders,
     });
     const adminList = await adminOrderService.listOrders();

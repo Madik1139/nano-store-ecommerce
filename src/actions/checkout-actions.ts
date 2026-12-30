@@ -38,6 +38,7 @@ export async function createOrderAction(
 
     revalidatePath("/katalog");
     revalidatePath("/akun");
+    revalidatePath("/admin");
     revalidatePath("/admin/pesanan");
 
     return { ok: true, data: result };

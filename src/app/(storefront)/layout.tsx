@@ -1,3 +1,5 @@
+import { auth } from "@/lib/auth";
+import { isAdminRole } from "@/lib/domain/auth";
 import { productService } from "@/lib/services/product-service";
 import { AnnouncementBar } from "@/components/storefront/AnnouncementBar";
 import { CartDrawer } from "@/components/storefront/CartDrawer";
@@ -11,12 +13,16 @@ export default async function StorefrontLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { storeConfig, categories } = await productService.getLayoutStoreData();
+  const [{ storeConfig, categories }, session] = await Promise.all([
+    productService.getLayoutStoreData(),
+    auth(),
+  ]);
+  const isAdmin = isAdminRole(session?.user?.role);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FBFF]">
       <AnnouncementBar text={storeConfig.announcementText} />
-      <Navbar categories={categories} />
+      <Navbar categories={categories} isAdmin={isAdmin} />
       <main className="flex-1">{children}</main>
       <Footer storeConfig={storeConfig} categories={categories} />
       <CartDrawer />

@@ -6,6 +6,10 @@ import {
 } from "@/lib/domain/upload-validation";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import {
+  expireStaleOrders,
+  type ExpireStaleOrdersOptions,
+} from "@/lib/orders/expire";
+import {
   orderLookupRepository,
   type OrderLookupRepository,
 } from "@/lib/repositories/order-lookup-repository";
@@ -21,6 +25,7 @@ export interface UploadServiceDeps {
   storageProvider: StorageProvider;
   orderLookup: OrderLookupRepository;
   requireAdmin: () => Promise<{ id: string; role: "ADMIN" }>;
+  expireStaleOrders?: (options?: ExpireStaleOrdersOptions) => Promise<unknown>;
 }
 
 export interface HandleUploadInput {
@@ -43,6 +48,10 @@ export function createUploadService(deps: UploadServiceDeps) {
           throw new ValidationError(
             "Nomor pesanan wajib diisi untuk unggah bukti transfer."
           );
+        }
+
+        if (deps.expireStaleOrders) {
+          await deps.expireStaleOrders({ orderNumber });
         }
 
         const order = await deps.orderLookup.findByOrderNumber(orderNumber);
@@ -84,6 +93,7 @@ export async function executeUpload(input: HandleUploadInput): Promise<UploadRes
     storageProvider: getStorageProvider(),
     orderLookup: orderLookupRepository,
     requireAdmin,
+    expireStaleOrders,
   });
   return service.handleUpload(input);
 }

@@ -3,11 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CartDrawer } from "@/components/storefront/CartDrawer";
 import { useCartStore } from "@/store/cart-store";
+import { useRecentOrdersStore } from "@/store/recent-orders-store";
 
 describe("CartDrawer", () => {
   beforeEach(() => {
+    localStorage.clear();
     useCartStore.getState().clearCart();
     useCartStore.getState().openCart();
+    useRecentOrdersStore.getState().clearRecentOrders();
   });
 
   it("shows friendly empty state when cart has no items", () => {
@@ -58,5 +61,40 @@ describe("CartDrawer", () => {
     });
     await user.click(removeBtn);
     expect(screen.getByText("Keranjang Belanja Masih Kosong")).toBeInTheDocument();
+  });
+
+  it("displays compact active unpaid order banner and closes drawer on click", async () => {
+    const user = userEvent.setup();
+    useRecentOrdersStore.getState().addRecentOrder({
+      orderNumber: "NS-20261230-010",
+      totalAmount: 185123,
+      status: "PENDING_PAYMENT",
+      expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+      createdAt: new Date().toISOString(),
+    });
+
+    render(<CartDrawer />);
+
+    expect(screen.getByTestId("active-order-banner")).toBeInTheDocument();
+    expect(screen.getByText(/NS-20261230-010/i)).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /Buka Pembayaran/i });
+    expect(link).toHaveAttribute("href", "/pesanan/NS-20261230-010");
+    link.addEventListener("click", (event) => event.preventDefault());
+
+    await user.click(link);
+    expect(useCartStore.getState().isOpen).toBe(false);
+  });
+
+  it("hides active order banner when recent order is expired or completed", () => {
+    useRecentOrdersStore.getState().addRecentOrder({
+      orderNumber: "NS-20261230-011",
+      totalAmount: 185123,
+      status: "COMPLETED",
+      expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+      createdAt: new Date().toISOString(),
+    });
+
+    render(<CartDrawer />);
+    expect(screen.queryByTestId("active-order-banner")).toBeNull();
   });
 });

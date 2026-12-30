@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatIDR, formatOrderNumber, formatWeight } from "@/lib/format";
+import {
+  formatIDR,
+  formatOrderNumber,
+  formatShortDateTimeID,
+  formatWeight,
+} from "@/lib/format";
 
 describe("format helpers", () => {
   it("formats integer Rupiah amounts with thousand dots", () => {
@@ -24,5 +29,11 @@ describe("format helpers", () => {
     const date = new Date(2026, 11, 30);
     expect(formatOrderNumber(date, 1)).toBe("NS-20261230-001");
     expect(formatOrderNumber(date, 42)).toBe("NS-20261230-042");
+  });
+
+  it("formats ISO timestamps in id-ID and returns empty string for invalid dates", () => {
+    const formatted = formatShortDateTimeID("2026-12-30T10:30:00.000Z");
+    expect(formatted).toContain("2026");
+    expect(formatShortDateTimeID("invalid-date")).toBe("");
   });
 });

@@ -53,5 +53,13 @@ describe("Navbar", () => {
 
     await user.click(screen.getByRole("button", { name: /Buka keranjang belanja/i }));
     expect(useCartStore.getState().isOpen).toBe(true);
+    expect(screen.queryByRole("link", { name: /Panel Admin/i })).toBeNull();
+  });
+
+  it("shows Panel Admin link only when isAdmin is true", () => {
+    render(<Navbar categories={MOCK_CATEGORIES} isAdmin />);
+
+    const adminLink = screen.getByRole("link", { name: /Panel Admin/i });
+    expect(adminLink).toHaveAttribute("href", "/admin");
   });
 });

@@ -34,8 +34,7 @@ export function AccountAuthCard({ googleEnabled, user }: AccountAuthCardProps) {
         <p className="mt-1.5 text-sm text-[#64748B]">{user.email}</p>
 
         <p className="mt-4 rounded-xl bg-[#F8FBFF] px-4 py-3 text-xs leading-relaxed text-[#64748B]">
-          Buku alamat tersimpan dan riwayat pesanan akan terhubung otomatis setelah modul Checkout
-          &amp; pesanan diaktifkan.
+          Kelola buku alamat pengiriman dan pantau seluruh riwayat pesanan Anda di bawah ini.
         </p>
 
         <div className="mt-6 flex flex-wrap justify-center gap-3">

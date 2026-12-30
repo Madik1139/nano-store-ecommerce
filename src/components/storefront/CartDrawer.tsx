@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AlertCircle, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
@@ -10,6 +11,11 @@ import {
   selectCartSubtotal,
   useCartStore,
 } from "@/store/cart-store";
+import {
+  selectActivePendingOrder,
+  useRecentOrdersStore,
+} from "@/store/recent-orders-store";
+import { ActiveOrderNotice } from "@/components/storefront/ActiveOrderNotice";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -26,9 +32,19 @@ export function CartDrawer() {
   const setOpen = useCartStore((state) => state.setOpen);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
   const removeItem = useCartStore((state) => state.removeItem);
+  const recentOrders = useRecentOrdersStore((state) => state.orders);
+
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const itemCount = selectCartItemCount(items);
   const subtotal = selectCartSubtotal(items);
+  const activeOrder = mounted
+    ? selectActivePendingOrder(recentOrders)
+    : null;
 
   return (
     <Sheet open={isOpen} onOpenChange={setOpen}>
@@ -44,6 +60,14 @@ export function CartDrawer() {
             Periksa kembali warna dan ukuran sebelum melanjutkan ke Checkout.
           </SheetDescription>
         </SheetHeader>
+
+        {activeOrder && (
+          <ActiveOrderNotice
+            order={activeOrder}
+            variant="compact"
+            onNavigate={() => setOpen(false)}
+          />
+        )}
 
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">

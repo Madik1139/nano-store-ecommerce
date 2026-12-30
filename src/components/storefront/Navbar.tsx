@@ -4,7 +4,15 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, PackageSearch, Search, ShoppingBag, User, X } from "lucide-react";
+import {
+  Menu,
+  PackageSearch,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  User,
+  X,
+} from "lucide-react";
 import type { CategoryDTO } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
 import { selectCartItemCount, useCartStore } from "@/store/cart-store";
@@ -22,6 +30,7 @@ import {
 
 export interface NavbarProps {
   categories: CategoryDTO[];
+  isAdmin?: boolean;
 }
 
 const NAV_LINKS = [
@@ -31,7 +40,7 @@ const NAV_LINKS = [
   { href: "/akun", label: "Akun" },
 ] as const;
 
-export function Navbar({ categories }: NavbarProps) {
+export function Navbar({ categories, isAdmin = false }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const items = useCartStore((state) => state.items);
@@ -112,6 +121,18 @@ export function Navbar({ categories }: NavbarProps) {
                     </SheetClose>
                   );
                 })}
+
+                {isAdmin && (
+                  <SheetClose asChild>
+                    <Link
+                      href="/admin"
+                      className="mt-1 flex min-h-[44px] items-center gap-2 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-3.5 text-sm font-semibold text-[#0284C7] transition-colors hover:bg-[#E0F2FE]"
+                    >
+                      <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
+                      <span>Panel Admin</span>
+                    </Link>
+                  </SheetClose>
+                )}
 
                 <div className="my-3 border-t border-[#E2E8F0]" />
                 <p className="px-3.5 pb-1 font-heading text-xs font-semibold uppercase tracking-wider text-[#64748B]">
@@ -231,6 +252,20 @@ export function Navbar({ categories }: NavbarProps) {
             <PackageSearch className="h-4 w-4" strokeWidth={1.75} />
             <span>Lacak</span>
           </Link>
+
+          {isAdmin && (
+            <Link
+              href="/admin"
+              aria-label="Panel Admin"
+              className={cn(
+                "hidden min-h-[44px] items-center gap-1.5 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-3 text-sm font-semibold text-[#0284C7] transition-colors hover:bg-[#E0F2FE] sm:inline-flex",
+                pathname.startsWith("/admin") && "border-[#0284C7] bg-[#E0F2FE]"
+              )}
+            >
+              <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
+              <span className="hidden lg:inline">Panel Admin</span>
+            </Link>
+          )}
 
           <Link
             href="/akun"

@@ -13,6 +13,11 @@ import type {
   StoreConfigDTO,
 } from "@/lib/domain/types";
 import {
+  expireStaleOrders,
+  type ExpireStaleOrdersOptions,
+  type ExpireStaleOrdersResult,
+} from "@/lib/orders/expire";
+import {
   catalogRepository,
   type CatalogRepository,
 } from "@/lib/repositories/catalog-repository";
@@ -40,7 +45,16 @@ export interface ProductDetailData {
   storeConfig: StoreConfigDTO;
 }
 
-export function createProductService(repo: CatalogRepository = catalogRepository) {
+export interface ProductServiceOptions {
+  expireStaleOrders?: (
+    options?: ExpireStaleOrdersOptions
+  ) => Promise<ExpireStaleOrdersResult>;
+}
+
+export function createProductService(
+  repo: CatalogRepository = catalogRepository,
+  options: ProductServiceOptions = {}
+) {
   return {
     async getLayoutStoreData(): Promise<{
       storeConfig: StoreConfigDTO;
@@ -103,14 +117,27 @@ export function createProductService(repo: CatalogRepository = catalogRepository
     },
 
     async getProductDetailData(slug: string): Promise<ProductDetailData | null> {
-      const [product, allProducts, storeConfig] = await Promise.all([
+      const [initialProduct, allProducts, storeConfig] = await Promise.all([
         repo.getProductBySlug(slug),
         repo.getActiveProducts(),
         repo.getStoreConfig(),
       ]);
 
-      if (!product) {
+      if (!initialProduct) {
         return null;
+      }
+
+      let product = initialProduct;
+      if (options.expireStaleOrders && initialProduct.variants.length > 0) {
+        const expiryResult = await options.expireStaleOrders({
+          variantIds: initialProduct.variants.map((variant) => variant.id),
+        });
+        if (expiryResult.expiredCount > 0) {
+          const refreshed = await repo.getProductBySlug(slug);
+          if (refreshed) {
+            product = refreshed;
+          }
+        }
       }
 
       const relatedProducts = allProducts
@@ -131,4 +158,6 @@ export function createProductService(repo: CatalogRepository = catalogRepository
   };
 }
 
-export const productService = createProductService();
+export const productService = createProductService(catalogRepository, {
+  expireStaleOrders,
+});

@@ -31,6 +31,9 @@ export default async function AdminHomePage() {
 
         <div className="mt-6 flex flex-wrap gap-3">
           <Button asChild variant="primary">
+            <Link href="/admin/pesanan">Lihat Daftar Pesanan</Link>
+          </Button>
+          <Button asChild variant="outlineSky">
             <Link href="/katalog">Buka Katalog Toko</Link>
           </Button>
           <Button asChild variant="outline">

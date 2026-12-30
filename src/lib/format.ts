@@ -23,3 +23,19 @@ export function formatOrderNumber(date: Date, sequence: number): string {
   const seq = String(Math.max(1, Math.floor(sequence))).padStart(3, "0");
   return `NS-${year}${month}${day}-${seq}`;
 }
+
+const shortDateTimeFormatter = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+export function formatShortDateTimeID(isoDate: string): string {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) {
+    return "";
+  }
+  return shortDateTimeFormatter.format(parsed);
+}

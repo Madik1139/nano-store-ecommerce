@@ -93,6 +93,14 @@ Read this file before starting a new phase or feature, and append a new entry im
 
 ---
 
+### L-012 — `next build` Gagal / Hang di Windows Jika `next dev` Masih Mengunci `.next\trace`
+- **Tanggal & Area:** 2026-12-30 — Build & Toolchain (Windows)
+- **Apa yang Terjadi:** `npm run build` gagal dengan `EPERM: operation not permitted, open '.next\trace'` atau hang tanpa output saat `next dev` masih berjalan di workspace yang sama.
+- **Akar Masalah:** Di Windows, proses `next dev` memegang file lock eksklusif pada `.next\trace`, sehingga `next build` maupun `Remove-Item .next` tidak bisa menimpa direktori build.
+- **Aturan Pencegahan:** Pastikan tidak ada proses `next dev` / `start-server.js` yang masih aktif di direktori project sebelum membersihkan `.next` dan menjalankan `npm run build`.
+
+---
+
 ## Template Entri Baru
 
 ```markdown

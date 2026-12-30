@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CatalogRepository } from "@/lib/repositories/catalog-repository";
 import {
   MOCK_BANNERS,
@@ -64,5 +64,33 @@ describe("productService", () => {
 
     const missing = await service.getProductDetailData("slug-tidak-ada");
     expect(missing).toBeNull();
+  });
+
+  it("runs lazy expiry check on PDP and refreshes product stock when orders expire", async () => {
+    const getProductBySlug = vi
+      .fn<CatalogRepository["getProductBySlug"]>()
+      .mockResolvedValueOnce(MOCK_PRODUCTS[0]!)
+      .mockResolvedValueOnce({
+        ...MOCK_PRODUCTS[0]!,
+        variants: MOCK_PRODUCTS[0]!.variants.map((v, idx) =>
+          idx === 0 ? { ...v, stock: v.stock + 2 } : v
+        ),
+      });
+
+    const expireStaleOrders = vi.fn(async () => ({
+      expiredCount: 1,
+      expiredOrderIds: ["ord-expired"],
+    }));
+
+    const service = createProductService(createMockRepo({ getProductBySlug }), {
+      expireStaleOrders,
+    });
+
+    const pdp = await service.getProductDetailData(MOCK_PRODUCTS[0]!.slug);
+    expect(expireStaleOrders).toHaveBeenCalledWith({
+      variantIds: MOCK_PRODUCTS[0]!.variants.map((v) => v.id),
+    });
+    expect(getProductBySlug).toHaveBeenCalledTimes(2);
+    expect(pdp?.product.variants[0]?.stock).toBe(MOCK_PRODUCTS[0]!.variants[0]!.stock + 2);
   });
 });

@@ -75,6 +75,15 @@ export class ExternalProviderError extends DomainError {
   }
 }
 
+export class InvalidSignatureError extends DomainError {
+  constructor(
+    userMessage = "Tanda tangan webhook tidak valid.",
+    debugMessage?: string
+  ) {
+    super("INVALID_SIGNATURE", 401, userMessage, debugMessage);
+  }
+}
+
 export const GENERIC_SYSTEM_ERROR_MESSAGE =
   "Terjadi kesalahan sistem. Silakan coba beberapa saat lagi.";
 

@@ -141,7 +141,18 @@ export function Footer({ storeConfig, categories }: FooterProps) {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] pt-6 text-xs text-[#64748B] sm:flex-row">
           <p>© {new Date().getFullYear()} {storeConfig.storeName}. Seluruh hak cipta dilindungi.</p>
-          <p>Official Boutique Storefront · Pakaian Anak Perempuan 5–12 Tahun</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <p>Official Boutique Storefront · Pakaian Anak Perempuan 5–12 Tahun</p>
+            <span aria-hidden="true" className="hidden text-[#CBD5E1] sm:inline">
+              ·
+            </span>
+            <Link
+              href="/admin"
+              className="inline-flex min-h-[44px] items-center px-1.5 font-medium text-[#64748B] transition-colors hover:text-[#0284C7]"
+            >
+              Admin
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

@@ -27,6 +27,38 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   EXPIRED: "Kedaluwarsa",
 };
 
+export const PAYMENT_PROVIDERS = {
+  MANUAL: "MANUAL",
+  MIDTRANS: "MIDTRANS",
+} as const;
+
+export type PaymentProviderType = (typeof PAYMENT_PROVIDERS)[keyof typeof PAYMENT_PROVIDERS];
+
+export const PAYMENT_STATUSES = {
+  PENDING: "PENDING",
+  WAITING_VERIFICATION: "WAITING_VERIFICATION",
+  PAID: "PAID",
+  REJECTED: "REJECTED",
+  EXPIRED: "EXPIRED",
+} as const;
+
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[keyof typeof PAYMENT_STATUSES];
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  PENDING: "Belum Dibayar",
+  WAITING_VERIFICATION: "Menunggu Verifikasi Admin",
+  PAID: "Lunas",
+  REJECTED: "Bukti Ditolak",
+  EXPIRED: "Kedaluwarsa",
+};
+
+export const SHIPPING_CACHE_TTL_MS = {
+  AREA_SEARCH_MS: 7 * 24 * 60 * 60 * 1000, // 7 days
+  SHIPPING_RATES_MS: 24 * 60 * 60 * 1000, // 24 hours
+} as const;
+
+export const DEFAULT_ACTIVE_COURIERS = ["jne", "jnt", "sicepat"] as const;
+
 export const AGE_SHORTCUTS = [
   { id: "5-6", label: "5–6 Thn", sizeHint: "S", description: "Tinggi 105–118 cm" },
   { id: "7-8", label: "7–8 Thn", sizeHint: "M", description: "Tinggi 118–130 cm" },
@@ -62,6 +94,8 @@ export const STORE_DEFAULTS = {
   UNIQUE_CODE_MAX: 499,
   MAX_CARD_COLOR_DOTS: 4,
   CART_STORAGE_KEY: "nano-store-cart-v1",
+  RECENT_ORDERS_STORAGE_KEY: "nano-store-recent-orders-v1",
+  MAX_RECENT_ORDERS: 5,
 } as const;
 
 export const UPLOAD_LIMITS = {

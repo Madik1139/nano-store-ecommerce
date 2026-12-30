@@ -4,6 +4,8 @@ import { CartDrawer } from "@/components/storefront/CartDrawer";
 import { Footer } from "@/components/storefront/Footer";
 import { Navbar } from "@/components/storefront/Navbar";
 
+export const dynamic = "force-dynamic";
+
 export default async function StorefrontLayout({
   children,
 }: Readonly<{

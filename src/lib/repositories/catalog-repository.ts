@@ -10,6 +10,7 @@ import {
   MOCK_PRODUCTS,
   MOCK_STORE_CONFIG,
 } from "@/lib/repositories/mock-data";
+import { prismaCatalogRepository } from "@/lib/repositories/prisma-catalog-repository";
 
 export interface CatalogRepository {
   getBanners(): Promise<BannerDTO[]>;
@@ -50,4 +51,4 @@ export class MockCatalogRepository implements CatalogRepository {
   }
 }
 
-export const catalogRepository: CatalogRepository = new MockCatalogRepository();
+export const catalogRepository: CatalogRepository = prismaCatalogRepository;

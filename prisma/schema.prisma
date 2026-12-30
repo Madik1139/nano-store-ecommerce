@@ -1,0 +1,293 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
+enum Audience {
+  KIDS_GIRL
+  WOMEN_ADULT
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  WAITING_VERIFICATION
+  PROCESSING
+  SHIPPED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentProviderType {
+  MANUAL
+  MIDTRANS
+}
+
+enum PaymentStatus {
+  PENDING
+  WAITING_VERIFICATION
+  PAID
+  REJECTED
+  EXPIRED
+}
+
+enum MidtransMode {
+  SANDBOX
+  PRODUCTION
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  phone        String?
+  role         UserRole  @default(CUSTOMER)
+  passwordHash String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  addresses    Address[]
+  orders       Order[]
+}
+
+model Address {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label            String
+  recipientName    String
+  phone            String
+  addressLine      String
+  subdistrictId    String
+  destinationLabel String
+  postalCode       String
+  isDefault        Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  audience    Audience  @default(KIDS_GIRL)
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  products    Product[]
+
+  @@index([audience, isActive, sortOrder])
+}
+
+model SizeChartTemplate {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  audience    Audience @default(KIDS_GIRL)
+  headersJson Json
+  rowsJson    Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Product {
+  id               String           @id @default(cuid())
+  name             String
+  slug             String           @unique
+  description      String
+  material         String
+  careInstructions String
+  audience         Audience         @default(KIDS_GIRL)
+  categoryId       String
+  category         Category         @relation(fields: [categoryId], references: [id])
+  basePrice        Int
+  compareAtPrice   Int?
+  weightGram       Int              @default(250)
+  sizeChartJson    Json?
+  isFeatured       Boolean          @default(false)
+  isNewArrival     Boolean          @default(false)
+  isBestSeller     Boolean          @default(false)
+  isActive         Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  variants         ProductVariant[]
+  images           ProductImage[]
+
+  @@index([audience, isActive, categoryId])
+  @@index([isNewArrival, isFeatured])
+  @@index([isBestSeller, isActive])
+}
+
+model ProductVariant {
+  id            String      @id @default(cuid())
+  productId     String
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku           String      @unique
+  colorName     String
+  colorHex      String
+  sizeLabel     String
+  ageLabel      String?
+  priceOverride Int?
+  stock         Int         @default(0)
+  isActive      Boolean     @default(true)
+  orderItems    OrderItem[]
+
+  @@index([productId, isActive])
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String  @default("")
+  colorName String?
+  isPrimary Boolean @default(false)
+  sortOrder Int     @default(0)
+
+  @@index([productId, sortOrder])
+}
+
+model Order {
+  id                       String      @id @default(cuid())
+  orderNumber              String      @unique
+  userId                   String?
+  user                     User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status                   OrderStatus @default(PENDING_PAYMENT)
+  customerName             String
+  customerPhone            String
+  customerEmail            String?
+  shippingAddress          String
+  destinationSubdistrictId String
+  destinationLabel         String
+  courierCode              String
+  courierService           String
+  shippingCost             Int
+  subtotal                 Int
+  uniqueCode               Int         @default(0)
+  totalAmount              Int
+  trackingNumber           String?
+  notes                    String?
+  expiresAt                DateTime
+  stockRestoredAt          DateTime?
+  createdAt                DateTime    @default(now())
+  updatedAt                DateTime    @updatedAt
+  items                    OrderItem[]
+  payment                  Payment?
+
+  @@index([status, expiresAt])
+  @@index([orderNumber, customerPhone])
+  @@index([userId])
+  @@index([customerEmail])
+}
+
+model OrderItem {
+  id                   String         @id @default(cuid())
+  orderId              String
+  order                Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId            String
+  variant              ProductVariant @relation(fields: [variantId], references: [id])
+  productNameSnapshot  String
+  variantLabelSnapshot String
+  priceSnapshot        Int
+  weightGramSnapshot   Int
+  quantity             Int
+  imageUrlSnapshot     String
+
+  @@index([orderId])
+  @@index([variantId])
+}
+
+model Payment {
+  id                  String              @id @default(cuid())
+  orderId             String              @unique
+  order               Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider            PaymentProviderType
+  channel             String?
+  amount              Int
+  status              PaymentStatus       @default(PENDING)
+  bankAccountSnapshot Json?
+  proofImageUrl       String?
+  rejectionReason     String?
+  externalId          String?
+  snapToken           String?
+  rawWebhookPayload   Json?
+  verifiedByUserId    String?
+  paidAt              DateTime?
+  updatedAt           DateTime            @updatedAt
+}
+
+model ShippingCache {
+  id        String   @id @default(cuid())
+  cacheKey  String   @unique
+  ratesJson Json
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model AreaSearchCache {
+  id          String   @id @default(cuid())
+  queryKey    String   @unique
+  resultsJson Json
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+}
+
+model StoreSetting {
+  id                    String       @id @default("default")
+  storeName             String
+  announcementText      String
+  whatsappNumber        String
+  shopeeUrl             String
+  tiktokUrl             String
+  originSubdistrictId   String
+  originLabel           String
+  activeCouriersJson    Json
+  manualTransferEnabled Boolean      @default(true)
+  midtransEnabled       Boolean      @default(false)
+  midtransMode          MidtransMode @default(SANDBOX)
+  paymentExpiryHours    Int          @default(6)
+  uniqueCodeEnabled     Boolean      @default(true)
+  returnPolicyText      String
+  telegramChatId        String?
+  notificationEmail     String?
+  updatedAt             DateTime     @updatedAt
+}
+
+model BankAccount {
+  id            String  @id @default(cuid())
+  bankName      String
+  accountNumber String
+  accountHolder String
+  isActive      Boolean @default(true)
+  sortOrder     Int     @default(0)
+
+  @@unique([bankName, accountNumber])
+}
+
+model Banner {
+  id               String  @id @default(cuid())
+  title            String
+  subtitle         String
+  eyebrow          String?
+  ctaText          String
+  ctaUrl           String
+  secondaryCtaText String?
+  secondaryCtaUrl  String?
+  desktopImageUrl  String
+  mobileImageUrl   String
+  sortOrder        Int     @default(0)
+  isActive         Boolean @default(true)
+}

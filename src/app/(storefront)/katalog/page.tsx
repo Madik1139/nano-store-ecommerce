@@ -5,6 +5,8 @@ import { parseCatalogSearchParams } from "@/lib/validations/catalog";
 import { CatalogView } from "@/components/storefront/CatalogView";
 import { ProductCardSkeleton } from "@/components/ui/skeleton";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Katalog Pakaian Anak Perempuan",
   description:
